@@ -50,12 +50,7 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 
 func (s *Server) resolveUser(r *http.Request) (*store.User, error) {
 	ctx := r.Context()
-	tok := ""
-	if h := r.Header.Get("Authorization"); strings.HasPrefix(strings.ToLower(h), "bearer ") {
-		tok = strings.TrimSpace(h[7:])
-	} else if t := r.Header.Get("X-API-Key"); t != "" {
-		tok = t
-	}
+	tok := requestToken(r)
 	if tok == "" {
 		// Scripts may sign in with Basic auth: the password is an API
 		// token of this app (or, with local accounts, the password itself).

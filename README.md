@@ -177,7 +177,9 @@ Open it, create the first account, and *This server* is already there. Everythin
 **Pocket Core.** With `CORE_URL` set it registers as `monitoring`, people sign in with Pocket Core,
 paired phones' tokens work, alerts are published as `monitoring.alert` / `monitoring.resolved`, an
 uptime check's TLS certificate end date as `monitoring.cert_changed` (when first seen or renewed), and
-other Pocket apps can be linked to read your servers' status (`monitoring:read`).
+other Pocket apps can be linked to read your servers' status (`monitoring:read`). For admins only,
+Pocket Insights can read the box's uptime per check and day and its outages (`homelab:admin-read`, no
+personal data; [docs/api.md](docs/api.md#box-wide-uptime-for-admins-pocket-insights)).
 
 Pocket Search, Pocket Day and Pocket Hub find Monitoring on their own, with nothing to set up in any
 of them: your uptime checks and servers turn up in Search (`!monitoring jellyfin`, `!status`), Hub

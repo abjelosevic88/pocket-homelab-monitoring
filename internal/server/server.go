@@ -249,6 +249,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/pocket/search", core.SearchHandler(s.pocketSearch))
 			r.Get("/pocket/day/{date}", core.DayHandler(s.pocketDay))
 			r.Get("/pocket/widget", core.WidgetHandler(s.pocketWidget))
+			r.Get("/pocket/homelab", s.handleHomelab)
 
 			s.serverRoutes(r)
 			s.alertRoutes(r)

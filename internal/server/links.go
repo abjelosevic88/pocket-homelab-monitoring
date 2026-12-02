@@ -17,6 +17,8 @@ import (
 
 var linkOffers = []core.Offer{
 	{Scope: "monitoring:read", Name: "See your servers", Description: "Read your servers' status and headline numbers (CPU, memory, disk, temperature), their uptime checks with certificate dates, and their alerts — what Pocket Hub shows as a status tile and Pocket Day notes when something went down."},
+	// admin-only by its reserved name in Core; reaches only homelabPath (homelab.go)
+	homelabOffer,
 }
 
 // capabilities is what Pocket Search, Pocket Day and Pocket Hub may ask
@@ -48,6 +50,23 @@ var linkRoutes = []linkRoute{
 var errLinkScope = errors.New("outside the link's scope")
 
 func linkAllows(scopes []string, r *http.Request) bool {
+	// homelab:admin-read reaches the homelab route and nothing else, and no
+	// other scope reaches that route
+	if r.URL.Path == homelabPath {
+		return (r.Method == http.MethodGet || r.Method == http.MethodHead) && hasScope(scopes, scopeHomelab)
+	}
+	if hasScope(scopes, scopeHomelab) {
+		rest := make([]string, 0, len(scopes))
+		for _, sc := range scopes {
+			if sc != scopeHomelab {
+				rest = append(rest, sc)
+			}
+		}
+		if len(rest) == 0 {
+			return false
+		}
+		scopes = rest
+	}
 	if capabilities.LinkAllows(scopes, r) {
 		return true
 	}
@@ -58,10 +77,8 @@ func linkAllows(scopes []string, r *http.Request) bool {
 		if lr.scope == "" {
 			return true
 		}
-		for _, sc := range scopes {
-			if sc == lr.scope {
-				return true
-			}
+		if hasScope(scopes, lr.scope) {
+			return true
 		}
 	}
 	return false

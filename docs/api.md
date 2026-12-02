@@ -144,6 +144,20 @@ Monitoring answers three of the routes every Pocket app can offer (`docs/capabil
 
 There is no `POST /pocket/capture`: an uptime check needs a kind and a target, so a quick line cannot become one.
 
+## Box-wide uptime for admins (Pocket Insights)
+
+`GET /pocket/homelab?since=YYYY-MM-DD` answers the server-wide read for admins (`docs/homelab.md` in Pocket Core). Its link scope `homelab:admin-read` is admin-only (Core issues the `pcx_` token only to an admin) and opens this one route and nothing else; no other scope (`monitoring:read`, `pocket:*`) reaches it. The app checks too: it answers only when the introspection's `user.role` is `admin`, else `403 {"error": "admins only"}`. A signed-in admin of Monitoring (session or API token) may call it as well; a member gets 403.
+
+`since` defaults to 90 days back and goes back at most 400 days (an older date is moved up to that); a date that does not parse or lies in the future is `400`. The answer is `{schema_version: "1", app: "monitoring", complete, since, until, generated_at, metrics, days, events}` and covers **every uptime check on the box**, whoever owns it:
+
+| | |
+|---|---|
+| `metrics` | `checked_min` (minutes an uptime check measured), `down_min` (minutes it was down) |
+| `days` | `[{day, target, name, metric, value}]`, one row per UTC day, check and metric with a non-zero value. `checked_min` comes from the daily tally (kept 400 days): results that day times the check's interval (its retry interval for results that were down), at most 1,440; the tally is kept per day of the box's time zone and its date is used as the UTC day. `down_min` comes from the check's goings down and comings back, split at UTC midnight (an outage still going on counts until now); `checked_min` is never below it |
+| `events` | `[{at, target, name, kind: "outage", value, detail, url}]`, newest first, at most 2,000 (`complete` is false when cut): `at` when the check went down, `value` its minutes, `detail` "down 14 min" (", still down"), `url` the check in the app (`BASE_URL` + `/server/{id}?tab=uptime&check={check}`) |
+
+`name` is the check's name; `target` the Pocket app it is about when the app can tell, else `""`: the name names one ("Pocket Money", "Pocket Money (API)", "pocket-money" → `money`), or the check reaches the app's own host (`money.example.org` → `money` when Pocket Money's address is on `money.example.org`; a check of another service on `home.example.org` is not taken for Pocket Home when that lives elsewhere). Only apps registered with Pocket Core count. Nothing else leaves: no check address, keyword, notes, group, error message, server or owner.
+
 ## Core events
 
 With Pocket Core linked, these are published (subject `server:<id>` unless noted), each with
